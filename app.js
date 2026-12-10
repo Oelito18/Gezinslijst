@@ -684,7 +684,7 @@ document.addEventListener('click', (e) => {
   if (d.action === 'refresh') return reload().then(() => toast('Bijgewerkt'));
   if (d.action === 'seed') return seed().then(reload);
   if (d.action === 'signout') {
-    if (confirm('Uitloggen op dit apparaat? Je hebt daarna de gezinscode weer nodig.')) backend.signOut().then(() => location.reload());
+    if (confirm('Uitloggen op dit apparaat? Je moet daarna opnieuw inloggen.')) backend.signOut().then(() => location.reload());
   }
 });
 
@@ -696,20 +696,21 @@ function loginScreen(msg = '') {
     <div class="login-card">
       <div class="logo">🛒</div>
       <h1>Gezinslijst</h1>
-      <p>Vul jullie gezinscode in. De eerste keer kies je er zelf een (minimaal 6 tekens). Daarna gebruiken jullie allebei dezelfde code.</p>
-      <form id="loginForm"><input id="code" class="field" type="password" placeholder="Gezinscode" autocomplete="current-password">
-      <button class="primary wide" type="submit">Verder</button></form>
+      <p>Log in met je e-mail en wachtwoord. Je blijft daarna ingelogd op dit apparaat.</p>
+      <form id="loginForm">
+        <input id="email" class="field" type="email" placeholder="E-mail" autocomplete="username" required>
+        <input id="pass" class="field" type="password" placeholder="Wachtwoord" autocomplete="current-password" required style="margin-top:8px">
+        <button class="primary wide" type="submit">Inloggen</button>
+      </form>
       <p class="err">${esc(msg)}</p>
-      ${backend.mode === 'demo' ? '<p class="hint small">Demo-modus: alles blijft op dit apparaat.</p>' : ''}
+      ${backend.mode === 'demo' ? '<p class="hint small">Demo-modus: vul iets willekeurigs in, alles blijft op dit apparaat.</p>' : ''}
     </div>`;
   $('#loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const code = $('#code').value;
     try {
-      const res = await backend.join(code);
-      const msgs = { too_short: 'Kies een code van minimaal 6 tekens.', wrong: 'Die code klopt niet.', too_many: 'Te vaak geprobeerd. Wacht een uur.', no_session: 'Inloggen lukt niet. Probeer opnieuw.' };
-      if (msgs[res]) return loginScreen(msgs[res]);
-      if (res === 'created') toast('Gezinscode ingesteld. Geef deze code aan je partner.', 4000);
+      const res = await backend.login($('#email').value, $('#pass').value);
+      const msgs = { wrong: 'E-mail of wachtwoord klopt niet.', not_member: 'Dit account hoort niet bij het gezin.' };
+      if (res !== 'ok') return loginScreen(msgs[res] || res);
       start();
     } catch (err) { loginScreen(err.message); }
   });

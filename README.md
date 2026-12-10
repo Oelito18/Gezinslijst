@@ -12,6 +12,7 @@ Boodschappen, taken en gerechten voor Olivier en partner. Een web-app (PWA) die 
   - "Apart erbij" voor wie wel nachtschade eet
   - recept plakken: de app haalt de ingrediënten eruit
   - ingrediënten in één keer naar de boodschappenlijst
+- Inloggen met e-mail en wachtwoord (accounts maak je aan in Supabase)
 - Live sync tussen telefoons en laptop (via Supabase)
 
 ## Opbouw

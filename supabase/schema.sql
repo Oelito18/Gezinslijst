@@ -2,27 +2,14 @@
 -- Plak dit hele bestand in Supabase > SQL Editor > New query, en klik Run.
 -- Je kunt het veilig opnieuw draaien.
 
--- 1. Gezinscode en leden ---------------------------------------------------
-create table if not exists public.family (
-  id int primary key default 1 check (id = 1),
-  code_hash text not null,
-  created_at timestamptz not null default now()
-);
-
+-- 1. Leden (iedereen met een account) ---------------------------------------------------
 create table if not exists public.members (
   user_id uuid primary key,
   joined_at timestamptz not null default now()
 );
 
-create table if not exists public.join_attempts (
-  user_id uuid not null,
-  at timestamptz not null default now()
-);
-
-alter table public.family enable row level security;
 alter table public.members enable row level security;
-alter table public.join_attempts enable row level security;
--- Geen policies: deze tabellen zijn alleen via de functies hieronder te gebruiken.
+-- Geen policies: alleen via de functies hieronder te gebruiken.
 
 create or replace function public.is_member()
 returns boolean
@@ -31,43 +18,6 @@ as $$
   select exists (select 1 from public.members where user_id = auth.uid());
 $$;
 
--- Eerste keer: stelt de gezinscode in. Daarna: controleert de code.
-create or replace function public.join_family(code text)
-returns text
-language plpgsql security definer set search_path = public
-as $$
-declare
-  h text := encode(sha256(convert_to(lower(trim(code)), 'UTF8')), 'hex');
-  existing text;
-begin
-  if auth.uid() is null then
-    return 'no_session';
-  end if;
-  if length(trim(code)) < 6 then
-    return 'too_short';
-  end if;
-  if (select count(*) from public.join_attempts
-      where user_id = auth.uid() and at > now() - interval '1 hour') >= 10 then
-    return 'too_many';
-  end if;
-
-  select code_hash into existing from public.family where id = 1;
-  if existing is null then
-    insert into public.family (id, code_hash) values (1, h);
-    insert into public.members (user_id) values (auth.uid()) on conflict do nothing;
-    return 'created';
-  elsif existing = h then
-    insert into public.members (user_id) values (auth.uid()) on conflict do nothing;
-    return 'joined';
-  else
-    insert into public.join_attempts (user_id) values (auth.uid());
-    return 'wrong';
-  end if;
-end;
-$$;
-
-revoke all on function public.join_family(text) from public;
-grant execute on function public.join_family(text) to authenticated;
 grant execute on function public.is_member() to authenticated;
 
 -- 2. De gegevens ---------------------------------------------------------------
@@ -152,6 +102,40 @@ begin
   end loop;
 end $$;
 
--- Klaar. Vergeten welke code je gekozen had? Draai dan:
---   delete from public.family;
--- en kies in de app een nieuwe code (bestaande telefoons moeten opnieuw inloggen).
+-- 5. Accounts automatisch aan het gezin koppelen
+-- Accounts maak je zelf aan in Supabase (zelf aanmelden staat uit).
+create or replace function public.add_member()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+  insert into public.members (user_id) values (new.id) on conflict do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.add_member();
+
+-- Accounts die al bestaan meteen toevoegen
+insert into public.members (user_id)
+select id from auth.users on conflict do nothing;
+
+-- Als een account verwijderd wordt, verdwijnt het ook uit het gezin
+create or replace function public.remove_member()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+  delete from public.members where user_id = old.id;
+  return old;
+end;
+$$;
+
+drop trigger if exists on_auth_user_deleted on auth.users;
+create trigger on_auth_user_deleted
+  after delete on auth.users
+  for each row execute function public.remove_member();
+

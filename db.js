@@ -9,28 +9,21 @@ export async function createSupabaseBackend(url, key) {
   });
   let channel = null;
 
-  async function ensureSession() {
-    const { data } = await sb.auth.getSession();
-    if (data.session) return data.session;
-    const res = await sb.auth.signInAnonymously();
-    if (res.error) throw new Error('Inloggen mislukt: ' + res.error.message +
-      ' (staat "Anonymous sign-ins" aan in Supabase?)');
-    return res.data.session;
-  }
-
   return {
     mode: 'supabase',
     async isMember() {
-      await ensureSession();
-      const { data, error } = await sb.rpc('is_member');
-      if (error) throw new Error(error.message);
-      return !!data;
+      const { data } = await sb.auth.getSession();
+      if (!data.session) return false;
+      const res = await sb.rpc('is_member');
+      if (res.error) throw new Error(res.error.message);
+      return !!res.data;
     },
-    async join(code) {
-      await ensureSession();
-      const { data, error } = await sb.rpc('join_family', { code });
-      if (error) throw new Error(error.message);
-      return data;
+    async login(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) return /invalid/i.test(error.message) ? 'wrong' : error.message;
+      const { data } = await sb.rpc('is_member');
+      if (!data) { await sb.auth.signOut(); return 'not_member'; }
+      return 'ok';
     },
     async loadAll() {
       const out = {};
@@ -82,13 +75,9 @@ export function createLocalBackend() {
   return {
     mode: 'demo',
     async isMember() { return load().member; },
-    async join(code) {
-      const db = load();
-      if (code.trim().length < 6) return 'too_short';
-      const c = code.trim().toLowerCase();
-      if (!db.code) { db.code = c; db.member = true; save(db); return 'created'; }
-      if (db.code === c) { db.member = true; save(db); return 'joined'; }
-      return 'wrong';
+    async login(email, password) {
+      if (!email.trim() || !password) return 'wrong';
+      const db = load(); db.member = true; save(db); return 'ok';
     },
     async loadAll() { const db = load(); const o = {}; TABLES.forEach((t) => (o[t] = db[t])); return o; },
     async insert(t, rows) {

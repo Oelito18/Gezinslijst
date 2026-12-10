@@ -4,5 +4,5 @@
 export const CONFIG = {
   SUPABASE_URL: '',
   SUPABASE_KEY: '',
-  VERSION: '1.0',
+  VERSION: '1.1',
 };
