@@ -1,6 +1,6 @@
 // Startgegevens: worden één keer in de database gezet als de gezinscode wordt aangemaakt.
 
-export const SEED_PEOPLE = ['Olivier', 'Vriendin'];
+export const SEED_PEOPLE = ['Olivier', 'Ilse'];
 
 const SHOP_CATS = [
   ['Fruit & Groenten', '🍎'], ['Brood & Zuivel', '🥛'], ['Vlees & Vis', '🥩'],
