@@ -1,5 +1,5 @@
 // Bewaart de app-bestanden zodat hij snel opent. Gegevens komen altijd live uit de database.
-const CACHE = 'gezinslijst-v2';
+const CACHE = 'gezinslijst-v3';
 const FILES = ['./', './index.html', './style.css', './app.js', './db.js', './logic.js', './seed.js', './config.js', './manifest.webmanifest', './icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
