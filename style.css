@@ -137,7 +137,8 @@ label.check small { color: var(--muted); }
 .menu-btn { display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 8px 0; font-weight: 600; }
 
 .sheet-wrap { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--panel); border-radius: 18px 18px 0 0;
+/* !important: wachtwoord-extensies zetten soms overflow: visible op het venster, dan zijn de knoppen onbereikbaar */
+.sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto !important; background: var(--panel); border-radius: 18px 18px 0 0;
   padding: 20px 18px calc(20px + var(--safe-b)); animation: up .18s ease-out; }
 @media (min-width: 700px) { .sheet-wrap { align-items: center; } .sheet { border-radius: 18px; } }
 @keyframes up { from { transform: translateY(30px); opacity: .5; } }
